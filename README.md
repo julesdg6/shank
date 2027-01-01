@@ -465,9 +465,9 @@ This project is for research and personal use. Ensure you have the rights to any
 
 ## 🤖 Automated README Updates
 <!-- readme-update:start -->
-- Last automated update: 2026-06-22T22:27:26Z
-- Latest commit: `1af6fcf`
-- Commit message: Merge pull request #179 from julesdg6/copilot/feature-similar-song-finder  feat: Similar Song Finder via audio DNA fingerprints
+- Last automated update: 2027-01-01T22:34:38Z
+- Latest commit: `3087418`
+- Commit message: Merge pull request #190 from julesdg6/docs/readme-endpoints  docs: add 10 missing endpoint rows to README API table
 <!-- readme-update:end -->
 
 ## 🥁 Beat Detection & Beat Grid
