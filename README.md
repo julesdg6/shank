@@ -253,6 +253,16 @@ docker build -t shank:local .
 | `GET` | `/api/models/status` | Report separator model availability and download progress |
 | `POST` | `/api/models/download` | Start downloading separator models (`six_stems` optional) |
 | `POST` | `/api/models/cancel` | Cancel an in-progress separator model download |
+| `GET` | `/tasks/{task_id}/midi-stems` | List MIDI stem files generated from MT3 transcription |
+| `GET` | `/tasks/{task_id}/midi-stems/{role}` | Download a specific MIDI stem by role (e.g. `vocals`, `drums`) |
+| `GET` | `/tasks/{task_id}/cue-points` | Return DJ cue points detected in the track |
+| `GET` | `/tasks/{task_id}/cue-points/export/rekordbox` | Export cue points as Rekordbox XML |
+| `GET` | `/tasks/{task_id}/cue-points/export/traktor` | Export cue points as Traktor NML |
+| `GET` | `/tasks/{task_id}/cue-points/export/mixxx` | Export cue points as Mixxx XML |
+| `GET` | `/tasks/{task_id}/loops` | List detected loop regions with bar lengths |
+| `GET` | `/tasks/{task_id}/loops/zip` | Download all loop clips as a ZIP archive |
+| `GET` | `/tasks/{task_id}/loops/{clip_id}` | Download a specific loop clip audio file |
+| `GET` | `/transcription/status` | Report transcription service availability and configuration |
 | `GET` | `/ui` | Web dashboard (static HTML/JS) |
 
 ### Analysis Report
