@@ -4,6 +4,7 @@ import mimetypes
 import os
 import uuid
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib import error, request
 
 DEFAULT_API_BASE_URL = os.getenv('SHANK_API_URL', 'http://127.0.0.1:8088').rstrip('/')
@@ -115,7 +116,11 @@ def list_task_artifacts(task_id: str, *, api_base_url: str | None = None) -> dic
     return _request_json('GET', f'/tasks/{task_id}/artifacts', api_base_url=api_base_url)
 
 
-def build_server(*, api_base_url: str | None = None):
+if TYPE_CHECKING:
+    from mcp.server.fastmcp import FastMCP
+
+
+def build_server(*, api_base_url: str | None = None) -> "FastMCP":
     from mcp.server.fastmcp import FastMCP
 
     mcp = FastMCP('shank')
