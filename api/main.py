@@ -1431,6 +1431,7 @@ class URLRequest(BaseModel):
     @field_validator('url')
     @classmethod
     def must_be_youtube(cls, v: str) -> str:
+        """Reject non-YouTube or non-HTTPS URLs."""
         if not (
             v.startswith('https://www.youtube.com/')
             or v.startswith('https://youtu.be/')
@@ -1815,6 +1816,15 @@ def get_task_report(task_id: str, format: str = 'json', request: Request = None)
 
 @app.get('/tasks/{task_id}/artifacts')
 def list_task_artifacts(task_id: str) -> dict[str, Any]:
+    """List the artifact names available for a task.
+
+    Args:
+        task_id: Identifier of the task.
+
+    Returns:
+        ``{'artifacts': [...]}`` with sorted artifact names, or 404 if the
+        task does not exist.
+    """
     task = _load_task(task_id)
     artifacts = _task_artifacts(task)
     return {'artifacts': sorted(artifacts.keys())}
@@ -1822,6 +1832,15 @@ def list_task_artifacts(task_id: str) -> dict[str, Any]:
 
 @app.get('/tasks/{task_id}/artifacts/{artifact_name}')
 def download_task_artifact(task_id: str, artifact_name: str) -> FileResponse:
+    """Download one artifact file produced for a task.
+
+    Args:
+        task_id: Identifier of the task.
+        artifact_name: Artifact name as listed by ``/tasks/{task_id}/artifacts``.
+
+    Returns:
+        The artifact as a file download, or 404 if unknown.
+    """
     task = _load_task(task_id)
     artifacts = _task_artifacts(task)
     artifact = artifacts.get(artifact_name)
@@ -2312,6 +2331,17 @@ def export_cue_points_mixxx(task_id: str) -> Response:
 
 @app.get('/tasks/{task_id}/loops')
 def list_task_loop_exports(task_id: str, start_bar: int = 1, bars: int = 4) -> dict[str, Any]:
+    """List rendered loop clips for a bar range of a task.
+
+    Args:
+        task_id: Identifier of the task.
+        start_bar: First bar of the loop window (1-based).
+        bars: Number of bars to render.
+
+    Returns:
+        Window metadata plus a ``clips`` list with per-format download URLs
+        and a ``zip_url`` for the full archive.
+    """
     safe_task_id = _validated_task_id(task_id)
     task = _load_task(task_id)
     exports = _prepare_loop_exports(task, task_id, start_bar=start_bar, bars=bars)
@@ -2341,6 +2371,16 @@ def list_task_loop_exports(task_id: str, start_bar: int = 1, bars: int = 4) -> d
 
 @app.get('/tasks/{task_id}/loops/zip')
 def download_task_loop_zip(task_id: str, start_bar: int = 1, bars: int = 4) -> FileResponse:
+    """Download all loop clips for a bar range as a ZIP archive.
+
+    Args:
+        task_id: Identifier of the task.
+        start_bar: First bar of the loop window (1-based).
+        bars: Number of bars to render.
+
+    Returns:
+        ZIP archive of the rendered clips, or 404 if not available.
+    """
     task = _load_task(task_id)
     exports = _prepare_loop_exports(task, task_id, start_bar=start_bar, bars=bars)
     zip_path = exports['zip_path']
@@ -2352,6 +2392,17 @@ def download_task_loop_zip(task_id: str, start_bar: int = 1, bars: int = 4) -> F
 
 @app.get('/tasks/{task_id}/loops/{clip_id}')
 def download_task_loop_clip(task_id: str, clip_id: str, start_bar: int = 1, bars: int = 4) -> FileResponse:
+    """Download a single rendered loop clip.
+
+    Args:
+        task_id: Identifier of the task.
+        clip_id: Clip identifier as listed by ``/tasks/{task_id}/loops``.
+        start_bar: First bar of the loop window (1-based).
+        bars: Number of bars to render.
+
+    Returns:
+        The clip audio file, or 404 if not available.
+    """
     task = _load_task(task_id)
     exports = _prepare_loop_exports(task, task_id, start_bar=start_bar, bars=bars)
     clip = next((entry for entry in exports['clips'] if entry['clip_id'] == clip_id), None)
@@ -2551,6 +2602,13 @@ def get_stem_backend_status() -> dict[str, Any]:
 
 @app.get('/mt3/status')
 def get_mt3_status() -> dict[str, Any]:
+    """Report MIDI transcription availability and backend configuration.
+
+    Returns:
+        Status payload with ``available``, ``state``, ``reason``,
+        ``backend``/``backend_display``, ``service_url`` and a human
+        ``message``.
+    """
     enabled = os.getenv('MT3_ENABLED', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
     backend = os.getenv('TRANSCRIPTION_BACKEND', 'basic_pitch').strip().lower() or 'basic_pitch'
     service_url = os.getenv('MT3_SERVICE_URL', '').strip()

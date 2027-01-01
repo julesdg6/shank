@@ -690,6 +690,16 @@ def run_mt3_transcription(
         return result
 
     def transcribe_one(source: str, audio_path: str) -> dict[str, Any]:
+        """Transcribe one source and merge its outcome into the task result.
+
+        Args:
+            source: Source label recorded in the result (``full_mix`` or a
+                stem name).
+            audio_path: Audio file to transcribe.
+
+        Returns:
+            The raw transcription payload from the MT3 service.
+        """
         transcription = transcribe_with_mt3(audio_path, task_id, source_name=source)
         backend_name = transcription.get('backend')
         if isinstance(backend_name, str) and backend_name:
