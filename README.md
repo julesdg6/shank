@@ -465,9 +465,9 @@ This project is for research and personal use. Ensure you have the rights to any
 
 ## 🤖 Automated README Updates
 <!-- readme-update:start -->
-- Last automated update: 2027-01-01T22:35:59Z
-- Latest commit: `d4dd355`
-- Commit message: Merge pull request #191 from julesdg6/ops/compose-restart-policy  ops: add restart: unless-stopped to shank service
+- Last automated update: 2027-01-01T22:36:40Z
+- Latest commit: `33b32e2`
+- Commit message: Merge pull request #192 from julesdg6/quality/api-type-hints  quality: complete type-hint coverage in api modules (59% -&gt; 100%)
 <!-- readme-update:end -->
 
 ## 🥁 Beat Detection & Beat Grid
