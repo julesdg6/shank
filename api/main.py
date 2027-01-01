@@ -1338,8 +1338,8 @@ async def _queue_audio_task(
 _UI_DIR = Path(__file__).parent / 'ui'
 
 
-@app.get('/')
-def read_root(request: Request):
+@app.get('/', response_model=None)
+def read_root(request: Request) -> FileResponse | dict[str, Any]:
     """Serve the dashboard for browser-style requests and JSON for API clients.
 
     When HTML and JSON are equally acceptable, prefer HTML so the bare root path
@@ -1377,7 +1377,7 @@ async def upload_audio(
     stem_model: str | None = Form(default=None),
     stem_device: str | None = Form(default=None),
     stem_mode: str | None = Form(default=None),
-):
+) -> JSONResponse:
     """Accept an audio file (MP3, WAV, FLAC) and queue it for analysis."""
     return JSONResponse(
         status_code=202,
@@ -1400,7 +1400,7 @@ async def submit_melody(
     stem_model: str | None = Form(default=None),
     stem_device: str | None = Form(default=None),
     stem_mode: str | None = Form(default=None),
-):
+) -> JSONResponse:
     """Accept an audio file and queue a melody-focused analysis task."""
     return JSONResponse(
         status_code=202,
@@ -1440,7 +1440,7 @@ class URLRequest(BaseModel):
 
 
 @app.post('/tasks/url', status_code=202)
-def submit_url(body: URLRequest):
+def submit_url(body: URLRequest) -> JSONResponse:
     """Accept a YouTube URL and queue it for analysis."""
     task_id = str(uuid.uuid4())
     _, analysis_fields = _build_analysis_config(
@@ -1465,7 +1465,7 @@ def submit_url(body: URLRequest):
 
 
 @app.get('/tasks/completed')
-def list_completed_tasks():
+def list_completed_tasks() -> dict[str, Any]:
     """Return all tasks with status='done', sorted by completion time desc."""
     _ensure_dirs()
     completed_tasks = []
@@ -1482,7 +1482,7 @@ def list_completed_tasks():
 
 
 @app.get('/tasks/fingerprints')
-def list_task_fingerprints():
+def list_task_fingerprints() -> dict[str, Any]:
     """Return Audio DNA fingerprints for all completed tasks.
 
     The response maps each ``task_id`` to its fingerprint dict.  Fingerprints
@@ -1553,7 +1553,7 @@ class ReprocessRequest(BaseModel):
 
 
 @app.post('/tasks/{task_id}/reprocess', status_code=202)
-def reprocess_task(task_id: str, body: ReprocessRequest):
+def reprocess_task(task_id: str, body: ReprocessRequest) -> JSONResponse:
     """Requeue a task using either current settings or the original task snapshot."""
     if body.mode not in _VALID_REPROCESS_MODES:
         raise HTTPException(
@@ -1652,7 +1652,7 @@ def reprocess_task(task_id: str, body: ReprocessRequest):
 # ---------------------------------------------------------------------------
 
 @app.get('/tasks/{task_id}')
-def get_task(task_id: str):
+def get_task(task_id: str) -> dict[str, Any]:
     """Return the current status of a queued task."""
     return _load_task(task_id)
 
@@ -1762,8 +1762,8 @@ def _task_artifacts(task: dict) -> dict[str, Path]:
     return artifacts
 
 
-@app.get('/tasks/{task_id}/report')
-def get_task_report(task_id: str, format: str = 'json', request: Request = None):  # type: ignore[assignment]
+@app.get('/tasks/{task_id}/report', response_model=None)
+def get_task_report(task_id: str, format: str = 'json', request: Request = None) -> Response | dict[str, Any]:  # type: ignore[assignment]
     """Return a complete song-breakdown report for a completed task.
 
     Supported formats (via ``?format=`` query parameter or ``Accept`` header):
@@ -1814,14 +1814,14 @@ def get_task_report(task_id: str, format: str = 'json', request: Request = None)
 
 
 @app.get('/tasks/{task_id}/artifacts')
-def list_task_artifacts(task_id: str):
+def list_task_artifacts(task_id: str) -> dict[str, Any]:
     task = _load_task(task_id)
     artifacts = _task_artifacts(task)
     return {'artifacts': sorted(artifacts.keys())}
 
 
 @app.get('/tasks/{task_id}/artifacts/{artifact_name}')
-def download_task_artifact(task_id: str, artifact_name: str):
+def download_task_artifact(task_id: str, artifact_name: str) -> FileResponse:
     task = _load_task(task_id)
     artifacts = _task_artifacts(task)
     artifact = artifacts.get(artifact_name)
@@ -1831,7 +1831,7 @@ def download_task_artifact(task_id: str, artifact_name: str):
 
 
 @app.get('/tasks/{task_id}/mt3/midi/{track_name}')
-def download_mt3_midi(task_id: str, track_name: str):
+def download_mt3_midi(task_id: str, track_name: str) -> FileResponse:
     """Download a MIDI transcription artifact for full mix or a specific stem."""
     task = _load_task(task_id)
     track = _mt3_track(task, track_name)
@@ -1845,7 +1845,7 @@ def download_mt3_midi(task_id: str, track_name: str):
 
 
 @app.get('/tasks/{task_id}/mt3/notes/{track_name}')
-def get_mt3_notes(task_id: str, track_name: str):
+def get_mt3_notes(task_id: str, track_name: str) -> Any:
     """Return MIDI note metadata JSON for full mix or a specific stem."""
     task = _load_task(task_id)
     track = _mt3_track(task, track_name)
@@ -1875,7 +1875,7 @@ def _midi_stems_from_task(task: dict) -> dict:
 
 
 @app.get('/tasks/{task_id}/midi-stems')
-def list_midi_stems(task_id: str):
+def list_midi_stems(task_id: str) -> dict[str, Any]:
     """List available MIDI stem roles for a task.
 
     Returns ``{"roles": [...], "status": "...", "backend": "..."}`` where
@@ -1902,7 +1902,7 @@ def list_midi_stems(task_id: str):
 
 
 @app.get('/tasks/{task_id}/midi-stems/{role}')
-def download_midi_stem(task_id: str, role: str):
+def download_midi_stem(task_id: str, role: str) -> FileResponse:
     """Download the MIDI file for a specific stem role (drums, bass, melody, chords)."""
     task = _load_task(task_id)
     stems = _midi_stems_from_task(task)
@@ -1919,7 +1919,7 @@ def download_midi_stem(task_id: str, role: str):
 
 
 @app.get('/tasks/{task_id}/chords')
-def get_task_chords(task_id: str):
+def get_task_chords(task_id: str) -> dict[str, Any]:
     """Return the chord detection results for a completed task.
 
     The response mirrors the ``chords`` field of the task JSON and includes
@@ -1934,7 +1934,7 @@ def get_task_chords(task_id: str):
 
 
 @app.get('/tasks/{task_id}/harmonic')
-def get_task_harmonic(task_id: str):
+def get_task_harmonic(task_id: str) -> dict[str, Any]:
     """Return the harmonic analysis for a completed task.
 
     The response contains:
@@ -1956,7 +1956,7 @@ def get_task_harmonic(task_id: str):
 
 
 @app.get('/tasks/{task_id}/beatgrid')
-def get_task_beatgrid(task_id: str):
+def get_task_beatgrid(task_id: str) -> dict[str, Any]:
     """Return the beat grid and beat detection metadata for a completed task.
 
     The response contains:
@@ -1982,7 +1982,7 @@ def get_task_beatgrid(task_id: str):
 
 
 @app.get('/tasks/{task_id}/fingerprint')
-def get_task_fingerprint(task_id: str):
+def get_task_fingerprint(task_id: str) -> dict[str, Any]:
     """Return the Audio DNA fingerprint for a completed task.
 
     The fingerprint encodes key musical characteristics for duplicate detection,
@@ -2132,7 +2132,7 @@ def _load_task_fingerprint(task: dict[str, Any]) -> dict[str, Any] | None:
 
 
 @app.get('/tasks/{task_id}/similar')
-def get_similar_tasks(task_id: str, limit: int = 10):
+def get_similar_tasks(task_id: str, limit: int = 10) -> dict[str, Any]:
     """Find completed tasks with audio fingerprints similar to *task_id*.
 
     Similarity is computed across four weighted dimensions:
@@ -2192,7 +2192,7 @@ def get_similar_tasks(task_id: str, limit: int = 10):
 
 
 @app.get('/tasks/{task_id}/cue-points')
-def get_task_cue_points(task_id: str):
+def get_task_cue_points(task_id: str) -> dict[str, Any]:
     """Return the DJ cue points for a completed task.
 
     Each entry contains:
@@ -2210,7 +2210,7 @@ def get_task_cue_points(task_id: str):
 
 
 @app.get('/tasks/{task_id}/cue-points/export/rekordbox')
-def export_cue_points_rekordbox(task_id: str):
+def export_cue_points_rekordbox(task_id: str) -> Response:
     """Export cue points as a Rekordbox-compatible XML library file.
 
     The response is a ``application/xml`` download named
@@ -2247,7 +2247,7 @@ def export_cue_points_rekordbox(task_id: str):
 
 
 @app.get('/tasks/{task_id}/cue-points/export/traktor')
-def export_cue_points_traktor(task_id: str):
+def export_cue_points_traktor(task_id: str) -> Response:
     """Export cue points as a Traktor-compatible NML file.
 
     The response is a ``application/xml`` download named
@@ -2283,7 +2283,7 @@ def export_cue_points_traktor(task_id: str):
 
 
 @app.get('/tasks/{task_id}/cue-points/export/mixxx')
-def export_cue_points_mixxx(task_id: str):
+def export_cue_points_mixxx(task_id: str) -> Response:
     """Export cue points as a Mixxx library XML file.
 
     The response is a ``application/xml`` download named
@@ -2311,7 +2311,7 @@ def export_cue_points_mixxx(task_id: str):
 
 
 @app.get('/tasks/{task_id}/loops')
-def list_task_loop_exports(task_id: str, start_bar: int = 1, bars: int = 4):
+def list_task_loop_exports(task_id: str, start_bar: int = 1, bars: int = 4) -> dict[str, Any]:
     safe_task_id = _validated_task_id(task_id)
     task = _load_task(task_id)
     exports = _prepare_loop_exports(task, task_id, start_bar=start_bar, bars=bars)
@@ -2340,7 +2340,7 @@ def list_task_loop_exports(task_id: str, start_bar: int = 1, bars: int = 4):
 
 
 @app.get('/tasks/{task_id}/loops/zip')
-def download_task_loop_zip(task_id: str, start_bar: int = 1, bars: int = 4):
+def download_task_loop_zip(task_id: str, start_bar: int = 1, bars: int = 4) -> FileResponse:
     task = _load_task(task_id)
     exports = _prepare_loop_exports(task, task_id, start_bar=start_bar, bars=bars)
     zip_path = exports['zip_path']
@@ -2351,7 +2351,7 @@ def download_task_loop_zip(task_id: str, start_bar: int = 1, bars: int = 4):
 
 
 @app.get('/tasks/{task_id}/loops/{clip_id}')
-def download_task_loop_clip(task_id: str, clip_id: str, start_bar: int = 1, bars: int = 4):
+def download_task_loop_clip(task_id: str, clip_id: str, start_bar: int = 1, bars: int = 4) -> FileResponse:
     task = _load_task(task_id)
     exports = _prepare_loop_exports(task, task_id, start_bar=start_bar, bars=bars)
     clip = next((entry for entry in exports['clips'] if entry['clip_id'] == clip_id), None)
@@ -2369,7 +2369,7 @@ def download_task_loop_clip(task_id: str, clip_id: str, start_bar: int = 1, bars
 
 
 @app.get('/worker/status')
-def get_worker_status():
+def get_worker_status() -> dict[str, Any]:
     """Return the current health status of the background worker process.
 
     The worker writes a heartbeat timestamp to *DATA_DIR/.worker_heartbeat*
@@ -2413,7 +2413,7 @@ def get_worker_status():
 
 
 @app.get('/doctor')
-def get_doctor_status():
+def get_doctor_status() -> dict[str, Any]:
     """Return a consolidated deployment health snapshot."""
     worker_status = get_worker_status()
     stem_backend_status = get_stem_backend_status()
@@ -2449,13 +2449,13 @@ def get_doctor_status():
 
 
 @app.get('/analysis/settings')
-def get_analysis_settings():
+def get_analysis_settings() -> dict[str, Any]:
     """Return page-level analysis defaults, availability, and warnings."""
     return _analysis_settings_payload()
 
 
 @app.get('/transcription/status')
-def get_transcription_status():
+def get_transcription_status() -> dict[str, Any]:
     """Return MIDI transcription availability and current backend configuration."""
     backend = os.getenv('TRANSCRIPTION_BACKEND', 'basic_pitch').strip() or 'basic_pitch'
     mt3_enabled = os.getenv('MT3_ENABLED', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
@@ -2474,7 +2474,7 @@ def get_transcription_status():
 # ---------------------------------------------------------------------------
 
 @app.get('/stem-backend/status')
-def get_stem_backend_status():
+def get_stem_backend_status() -> dict[str, Any]:
     """Return the configured stem separation backend and its health status."""
     configured_backend = os.getenv('STEM_BACKEND', 'auto').strip().lower()
     ace_step_url = os.getenv('ACE_STEP_API_URL', '').strip().rstrip('/')
@@ -2550,7 +2550,7 @@ def get_stem_backend_status():
 
 
 @app.get('/mt3/status')
-def get_mt3_status():
+def get_mt3_status() -> dict[str, Any]:
     enabled = os.getenv('MT3_ENABLED', 'false').strip().lower() in ('1', 'true', 'yes', 'on')
     backend = os.getenv('TRANSCRIPTION_BACKEND', 'basic_pitch').strip().lower() or 'basic_pitch'
     service_url = os.getenv('MT3_SERVICE_URL', '').strip()
@@ -2600,19 +2600,19 @@ def get_mt3_status():
 
 
 @app.get('/api/models/status')
-def get_models_status():
+def get_models_status() -> dict[str, Any]:
     """Return separator model availability and download status."""
     return _snapshot_model_download_status()
 
 
 @app.post('/api/models/download')
-def download_models_endpoint(six_stems: bool = False, model_dir: str | None = None):
+def download_models_endpoint(six_stems: bool = False, model_dir: str | None = None) -> dict[str, Any]:
     """Start downloading audio-separator models in the background."""
     return _start_model_download(six_stems=six_stems, model_dir=model_dir)
 
 
 @app.post('/api/models/cancel')
-def cancel_models_download_endpoint():
+def cancel_models_download_endpoint() -> dict[str, Any]:
     """Cancel a currently running model download process."""
     process_to_cancel: subprocess.Popen[str] | None = None
     no_active_download = False
