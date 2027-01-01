@@ -465,9 +465,9 @@ This project is for research and personal use. Ensure you have the rights to any
 
 ## 🤖 Automated README Updates
 <!-- readme-update:start -->
-- Last automated update: 2027-01-01T22:34:38Z
-- Latest commit: `3087418`
-- Commit message: Merge pull request #190 from julesdg6/docs/readme-endpoints  docs: add 10 missing endpoint rows to README API table
+- Last automated update: 2027-01-01T22:35:59Z
+- Latest commit: `d4dd355`
+- Commit message: Merge pull request #191 from julesdg6/ops/compose-restart-policy  ops: add restart: unless-stopped to shank service
 <!-- readme-update:end -->
 
 ## 🥁 Beat Detection & Beat Grid
