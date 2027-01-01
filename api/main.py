@@ -1,5 +1,6 @@
 import json
 import importlib.util
+import math
 import logging
 import os
 import re
@@ -7,10 +8,13 @@ import struct
 import subprocess
 import shutil
 import threading
+import time
 import urllib.request
 import uuid
 import xml.etree.ElementTree as ET
 import zipfile
+from collections import deque
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -73,6 +77,65 @@ _MODEL_CONFIG_MIN_BYTES = 1024
 _MODEL_WEIGHT_MIN_BYTES = 5 * 1024 * 1024
 _MODEL_WEIGHT_EXTENSIONS = ('.ckpt', '.pt', '.pth', '.bin', '.safetensors')
 _MODEL_CONFIG_EXTENSIONS = ('.yaml', '.yml')
+
+
+# ---------------------------------------------------------------------------
+# Rate limiting (abuse prevention — authentication is intentionally not used)
+# ---------------------------------------------------------------------------
+
+RATE_LIMIT_ENABLED = os.getenv('RATE_LIMIT_ENABLED', 'true').strip().lower() in ('1', 'true', 'yes', 'on')
+RATE_LIMIT_MAX_REQUESTS = int(os.getenv('RATE_LIMIT_MAX_REQUESTS', '600'))
+RATE_LIMIT_WINDOW_SECONDS = float(os.getenv('RATE_LIMIT_WINDOW_SECONDS', '60'))
+# Lightweight status/health and OpenAPI surfaces stay exempt so monitoring and
+# docker healthchecks are never throttled.
+_RATE_LIMIT_EXEMPT_PATHS = frozenset({
+    '/openapi.json',
+    '/docs',
+    '/docs/oauth2-redirect',
+    '/redoc',
+    '/worker/status',
+    '/favicon.ico',
+})
+
+_rate_limit_lock = threading.Lock()
+_rate_limit_hits: dict[str, deque[float]] = {}
+
+
+def _rate_limit_client_key(request: Request) -> str:
+    """Return the per-client bucket key (direct peer IP, or 'unknown')."""
+    client = request.client
+    return client.host if client is not None else 'unknown'
+
+
+@app.middleware('http')
+async def rate_limit_middleware(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """Sliding-window per-client rate limiter returning 429 + Retry-After.
+
+    Counts requests per direct client IP within ``RATE_LIMIT_WINDOW_SECONDS``
+    and rejects with HTTP 429 once ``RATE_LIMIT_MAX_REQUESTS`` is exceeded.
+    Disabled entirely when ``RATE_LIMIT_ENABLED`` is false. Note: behind a
+    reverse proxy the peer address is the proxy's, so deployments that proxy
+    should tune the limits accordingly (forwarded-header parsing is out of
+    scope for this abuse-prevention layer).
+    """
+    if not RATE_LIMIT_ENABLED or request.url.path in _RATE_LIMIT_EXEMPT_PATHS:
+        return await call_next(request)
+    now = time.monotonic()
+    key = _rate_limit_client_key(request)
+    with _rate_limit_lock:
+        hits = _rate_limit_hits.setdefault(key, deque())
+        while hits and now - hits[0] > RATE_LIMIT_WINDOW_SECONDS:
+            hits.popleft()
+        if len(hits) >= RATE_LIMIT_MAX_REQUESTS:
+            retry_after = max(1, int(math.ceil(RATE_LIMIT_WINDOW_SECONDS - (now - hits[0]))))
+            response = JSONResponse(
+                status_code=429,
+                content={'detail': 'Rate limit exceeded. Try again later.'},
+            )
+            response.headers['Retry-After'] = str(retry_after)
+            return response
+        hits.append(now)
+    return await call_next(request)
 
 
 def _get_media_type_quality(accept_header: str, media_type: str) -> float:
