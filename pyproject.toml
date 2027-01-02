@@ -7,7 +7,16 @@ line-length = 120
 
 [tool.mypy]
 python_version = "3.11"
-files = ["api/main.py", "api/mcp_server.py"]
+files = [
+    "api/main.py",
+    "api/mcp_server.py",
+    "api/paths.py",
+    "api/task_artifacts.py",
+    "api/loop_exports.py",
+    "api/analysis_settings.py",
+    "api/fingerprint_similarity.py",
+    "api/model_downloads.py",
+]
 ignore_missing_imports = true
 check_untyped_defs = true
 explicit_package_bases = true

@@ -71,10 +71,27 @@ def _build_multipart_upload(file_path: Path, boundary: str) -> bytes:
 
 
 def get_health(*, api_base_url: str | None = None) -> dict:
+    """Fetch the SHANK API health/root payload.
+
+    Args:
+        api_base_url: Optional override for the API base URL.
+
+    Returns:
+        Parsed JSON response from the API root endpoint.
+    """
     return _request_json('GET', '/', api_base_url=api_base_url)
 
 
 def submit_url(url: str, *, api_base_url: str | None = None) -> dict:
+    """Queue a YouTube URL for analysis.
+
+    Args:
+        url: HTTPS YouTube URL to analyse.
+        api_base_url: Optional override for the API base URL.
+
+    Returns:
+        Parsed JSON response containing ``task_id`` and ``status``.
+    """
     return _request_json('POST', '/tasks/url', api_base_url=api_base_url, payload={'url': url})
 
 
@@ -84,6 +101,21 @@ def submit_audio_file(
     requested_type: str | None = None,
     api_base_url: str | None = None,
 ) -> dict:
+    """Upload a local audio file for analysis.
+
+    Args:
+        file_path: Path to the local audio file (MP3, WAV, FLAC, ...).
+        requested_type: ``None``/``'upload'`` for a standard task or
+            ``'melody'`` for a melody-focused task.
+        api_base_url: Optional override for the API base URL.
+
+    Returns:
+        Parsed JSON response containing ``task_id`` and ``status``.
+
+    Raises:
+        ValueError: If ``requested_type`` is not ``None`` or ``'melody'``.
+        FileNotFoundError: If ``file_path`` does not exist.
+    """
     if requested_type not in {None, 'melody'}:
         raise ValueError("requested_type must be None or 'melody'")
 
@@ -105,14 +137,40 @@ def submit_audio_file(
 
 
 def get_task(task_id: str, *, api_base_url: str | None = None) -> dict:
+    """Fetch the current status and details of a task.
+
+    Args:
+        task_id: Identifier of the task to fetch.
+        api_base_url: Optional override for the API base URL.
+
+    Returns:
+        Parsed JSON task record.
+    """
     return _request_json('GET', f'/tasks/{task_id}', api_base_url=api_base_url)
 
 
 def list_completed_tasks(*, api_base_url: str | None = None) -> dict:
+    """List all tasks that have finished analysis.
+
+    Args:
+        api_base_url: Optional override for the API base URL.
+
+    Returns:
+        Parsed JSON response with a ``tasks`` list sorted by completion time.
+    """
     return _request_json('GET', '/tasks/completed', api_base_url=api_base_url)
 
 
 def list_task_artifacts(task_id: str, *, api_base_url: str | None = None) -> dict:
+    """List the artifact names produced for a task.
+
+    Args:
+        task_id: Identifier of the task.
+        api_base_url: Optional override for the API base URL.
+
+    Returns:
+        Parsed JSON response with an ``artifacts`` name list.
+    """
     return _request_json('GET', f'/tasks/{task_id}/artifacts', api_base_url=api_base_url)
 
 
@@ -121,6 +179,14 @@ if TYPE_CHECKING:
 
 
 def build_server(*, api_base_url: str | None = None) -> "FastMCP":
+    """Build the SHANK MCP server with all tools registered.
+
+    Args:
+        api_base_url: Optional override for the API base URL used by tools.
+
+    Returns:
+        A configured ``FastMCP`` server instance.
+    """
     from mcp.server.fastmcp import FastMCP
 
     mcp = FastMCP('shank')
@@ -163,6 +229,11 @@ def build_server(*, api_base_url: str | None = None) -> "FastMCP":
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Command-line entry point: run the SHANK MCP server.
+
+    Args:
+        argv: Optional argument list (defaults to ``sys.argv[1:]``).
+    """
     parser = argparse.ArgumentParser(
         prog='api.mcp_server',
         description='Run the SHANK MCP server for automation clients.',

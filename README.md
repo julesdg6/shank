@@ -265,6 +265,11 @@ docker build -t shank:local .
 | `GET` | `/transcription/status` | Report transcription service availability and configuration |
 | `GET` | `/ui` | Web dashboard (static HTML/JS) |
 
+> **Rate limiting:** all API endpoints except `/worker/status`, `/openapi.json`, and the docs pages are
+> limited per client IP (default 600 requests / 60 s). Exceeding the limit returns `429 Too Many Requests`
+> with a `Retry-After` header. Tune via `RATE_LIMIT_ENABLED`, `RATE_LIMIT_MAX_REQUESTS`,
+> and `RATE_LIMIT_WINDOW_SECONDS`.
+
 ### Analysis Report
 
 `GET /tasks/{task_id}/report` generates a complete song-breakdown report for a finished task.
@@ -405,6 +410,9 @@ Environment variables (set in `.env` or `docker-compose.yml`):
 | `MIXXX_REANALYSE_IF_OUTDATED` | `true` | Allow Mixxx wrapper to re-analyze stale metadata |
 | `DATA_DIR` | `/srv/shank/data` | Directory for uploads, task files, and normalized audio |
 | `POLL_INTERVAL` | `10` | Worker polling interval in seconds |
+| `RATE_LIMIT_ENABLED` | `true` | Enable per-client API rate limiting (abuse prevention) |
+| `RATE_LIMIT_MAX_REQUESTS` | `600` | Max requests per client within the window |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Sliding-window size in seconds for rate limiting |
 | `STEM_BACKEND` | `auto` | Stem separation backend: `auto`, `audio_separator`, `acestep`, `demucs`, or `none` |
 | `AUDIO_SEPARATOR_MODEL` | `htdemucs_ft.yaml` | python-audio-separator model (4-stem default; `htdemucs_6s.yaml` for 6-stem) |
 | `AUDIO_SEPARATOR_MODEL_DIR` | `/srv/shank/models/separator` | Directory for cached model weights |
