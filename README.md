@@ -473,9 +473,9 @@ This project is for research and personal use. Ensure you have the rights to any
 
 ## 🤖 Automated README Updates
 <!-- readme-update:start -->
-- Last automated update: 2027-01-01T22:36:40Z
-- Latest commit: `33b32e2`
-- Commit message: Merge pull request #192 from julesdg6/quality/api-type-hints  quality: complete type-hint coverage in api modules (59% -&gt; 100%)
+- Last automated update: 2027-01-02T11:53:43Z
+- Latest commit: `b9899ef`
+- Commit message: Merge pull request #197 from julesdg6/integration/stack-recovery  fix: integrate stacked PRs #193-#196 into master (stack recovery)
 <!-- readme-update:end -->
 
 ## 🥁 Beat Detection & Beat Grid
